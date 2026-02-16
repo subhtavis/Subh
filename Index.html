@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal AI | Gemini Zero-Build Clone</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+
+    <style>
+        /* * DESIGN SYSTEM 
+         * Mimicking Gemini's aesthetics using CSS Variables
+         */
+        :root {
+            --bg-body: #131314;
+            --bg-surface: #1E1F20;
+            --bg-surface-hover: #2D2E2F;
+            --text-primary: #E3E3E3;
+            --text-secondary: #C4C7C5;
+            --accent-blue: #A8C7FA;
+            --accent-gradient: linear-gradient(135deg, #4285f4, #d96570);
+            --gemini-gradient: linear-gradient(90deg, #4E75F6, #C6689C, #F28C77);
+            --border-subtle: #444746;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'Roboto Mono', monospace;
+            --spacing-md: 1rem;
+            --radius-lg: 1.5rem;
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Layout --- */
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--text-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .model-selector {
+            font-size: 0.85rem;
+            background: var(--bg-surface);
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .model-selector:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-subtle);
+        }
+
+        /* --- Chat Area --- */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 1rem 8rem 1rem; /* Bottom padding for input */
+            scroll-behavior: smooth;
+        }
+
+        .welcome-screen {
+            height: 80%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            animation: fadeIn 0.8s forwards;
+        }
+
+        .welcome-text {
+            font-size: 3.5rem;
+            font-weight: 500;
+            background: var(--gemini-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .sub-text {
+            font-size: 1.5rem;
+            color: var(--border-subtle);
+            font-weight: 400;
+        }
+
+        /* --- Messages --- */
+        .message-row {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+            max-width: 850px;
+            margin-left: auto;
+            margin-right: auto;
+            opacity: 0;
+            animation: slideUp 0.3s forwards;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar.user { background: var(--border-subtle); }
+        .avatar.ai { 
+            background: transparent; 
+        }
+        .avatar.ai img { width: 100%; height: 100%; animation: pulse 2s infinite; }
+
+        .message-content {
+            flex: 1;
+            line-height: 1.6;
+            font-size: 1.05rem;
+            padding-top: 0.2rem;
+        }
+
+        /* Markdown Styles */
+        .message-content p { margin-top: 0; margin-bottom: 1rem; }
+        .message-content pre { 
+            background: #111; 
+            padding: 1rem; 
+            border-radius: 0.8rem; 
+            overflow-x: auto; 
+            font-family: var(--font-code);
+            border: 1px solid #333;
+        }
+        .message-content code {
+            font-family: var(--font-code);
+            background: rgba(255,255,255,0.1);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .message-content pre code { background: transparent; padding: 0; }
+        .message-content ul { padding-left: 1.5rem; }
+        .message-content li { margin-bottom: 0.5rem; }
+
+        /* --- Input Area --- */
+        .input-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 2rem;
+            background: linear-gradient(transparent, var(--bg-body) 30%);
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-box-wrapper {
+            width: 100%;
+            max-width: 800px;
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.2rem;
+            display: flex;
+            align-items: flex-end;
+            gap: 1rem;
+            border: 1px solid transparent;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .input-box-wrapper:focus-within {
+            background: var(--bg-surface-hover);
+            border-color: #444;
+        }
+
+        textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-family: var(--font-main);
+            resize: none;
+            max-height: 200px;
+            min-height: 24px;
+            padding: 0;
+            line-height: 1.5;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .action-btn:hover { background: rgba(255,255,255,0.1); }
+        .action-btn.send { 
+            color: var(--bg-body); 
+            background: var(--text-primary); 
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .action-btn.send.active { opacity: 1; pointer-events: auto; }
+
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { opacity: 0.8; } 50% { opacity: 1; } 100% { opacity: 0.8; } }
+        
+        .loader {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .loader span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loader span:nth-child(1) { animation-delay: -0.32s; }
+        .loader span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #444; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <div class="brand">Universal AI</div>
+        <div class="model-selector">
+            <span class="material-symbols-rounded" style="font-size: 18px; color: #fcc98e;">sparkle</span>
+            Gemini 3 Pro
+            <span class="material-symbols-rounded" style="font-size: 18px;">expand_more</span>
+        </div>
+        <div class="action-btn">
+            <span class="material-symbols-rounded">history</span>
+        </div>
+    </header>
+
+    <div class="chat-container" ref="chatContainer">
+        <div v-if="messages.length === 0" class="welcome-screen">
+            <div class="welcome-text">Hello, Architect</div>
+            <div class="sub-text">How can I help you build today?</div>
+        </div>
+
+        <div v-for="(msg, index) in messages" :key="index" class="message-row">
+            <div class="avatar" :class="msg.role">
+                <span v-if="msg.role === 'user'" class="material-symbols-rounded" style="font-size: 20px;">person</span>
+                <span v-else class="material-symbols-rounded" style="color: #4E75F6; font-size: 24px;">smart_toy</span>
+            </div>
+            
+            <div class="message-content">
+                <div v-if="msg.isLoading && !msg.content" class="loader">
+                    <span></span><span></span><span></span>
+                </div>
+                <div v-else v-html="renderMarkdown(msg.content)"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-box-wrapper">
+            <div class="action-btn">
+                <span class="material-symbols-rounded">add_circle</span>
+            </div>
+            <textarea 
+                v-model="input" 
+                @keydown.enter.prevent="sendMessage"
+                @input="autoResize"
+                ref="textarea"
+                placeholder="Ask Universal AI..."
+                rows="1"
+            ></textarea>
+            <div class="action-btn">
+                <span class="material-symbols-rounded">mic</span>
+            </div>
+            <button 
+                class="action-btn send" 
+                :class="{ active: input.trim().length > 0 && !isGenerating }"
+                @click="sendMessage"
+            >
+                <span class="material-symbols-rounded">send</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.js",
+    "marked": "https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js"
+  }
+}
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<script type="module">
+    import { createApp, ref, nextTick, watch } from 'vue';
+    import { marked } from 'marked';
+
+    // 1. Service Layer (Simulating AI Backend)
+    // In a real app, this would fetch() to your API endpoint
+    const AIService = {
+        async *generateStream(prompt) {
+            // Simulated delay
+            yield ""; 
+            await new Promise(r => setTimeout(r, 600));
+
+            const responseBase = `Here is a **simulated response** to: "${prompt}".\n\nI can write code, list items, and format text.\n\n\`\`\`javascript\nfunction buildFuture() {\n  const stack = "Zero Build";\n  return "Universal AI";\n}\n\`\`\`\n\n1.  **Fast**: No bundlers\n2.  **Clean**: ES Modules\n3.  **Reactive**: Vue 3\n\nLet me know if you need more details!`;
+            
+            // Simulate token streaming
+            const tokens = responseBase.split(/(?=[\s\S])/); // Split by char but keep structure
+            for (const token of tokens) {
+                await new Promise(r => setTimeout(r, 15 + Math.random() * 30)); // Typing variation
+                yield token;
+            }
+        }
+    };
+
+    // 2. Vue Application
+    createApp({
+        setup() {
+            const input = ref("");
+            const messages = ref([]);
+            const isGenerating = ref(false);
+            const chatContainer = ref(null);
+            const textarea = ref(null);
+
+            // Configure Marked for security and highlighting
+            marked.setOptions({
+                highlight: function(code, lang) {
+                    if (lang && hljs.getLanguage(lang)) {
+                        return hljs.highlight(code, { language: lang }).value;
+                    }
+                    return hljs.highlightAuto(code).value;
+                },
+                breaks: true
+            });
+
+            // Helper: Auto-resize textarea
+            const autoResize = () => {
+                const el = textarea.value;
+                el.style.height = 'auto';
+                el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+            };
+
+            // Helper: Scroll to bottom
+            const scrollToBottom = () => {
+                nextTick(() => {
+                    if (chatContainer.value) {
+                        chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
+                    }
+                });
+            };
+
+            // Core Logic: Send Message
+            const sendMessage = async () => {
+                if (!input.value.trim() || isGenerating.value) return;
+
+                const userText = input.value.trim();
+                input.value = "";
+                autoResize(); // Reset height
+                
+                // Add User Message
+                messages.value.push({ role: 'user', content: userText });
+                scrollToBottom();
+
+                // Add Placeholder AI Message
+                isGenerating.value = true;
+                const aiMessageIndex = messages.value.push({ 
+                    role: 'ai', 
+                    content: '', 
+                    isLoading: true 
+                }) - 1;
+
+                // Stream Response
+                try {
+                    const stream = AIService.generateStream(userText);
+                    
+                    for await (const chunk of stream) {
+                        messages.value[aiMessageIndex].isLoading = false;
+                        messages.value[aiMessageIndex].content += chunk;
+                        scrollToBottom();
+                    }
+                } catch (e) {
+                    messages.value[aiMessageIndex].content = "**Error:** Could not connect to Universal AI.";
+                } finally {
+                    isGenerating.value = false;
+                }
+            };
+
+            // Helper: Render Markdown safely
+            const renderMarkdown = (text) => {
+                return marked.parse(text);
+            };
+
+            return {
+                input,
+                messages,
+                isGenerating,
+                sendMessage,
+                autoResize,
+                chatContainer,
+                textarea,
+                renderMarkdown
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
